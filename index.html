@@ -47,6 +47,7 @@ h1{font:400 clamp(38px,6.4vw,76px)/1 "Titan One","Arial Black",sans-serif;margin
 #panel p{margin:0;background:var(--crema);padding:10px 16px;border-radius:14px;max-width:42ch}
 button{font:800 18px/1 "Baloo 2",system-ui,sans-serif;color:var(--tinta);background:var(--crema);border:3px solid var(--tinta);border-radius:16px;min-height:48px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 var(--tinta)}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tinta)}
+button:disabled{opacity:.45;cursor:default}button:disabled:active{transform:none}
 button:focus-visible{outline:4px solid #ffc93c;outline-offset:2px}
 .si{background:var(--rojo);color:#fff;font-size:22px;padding:14px 28px}
 #botones{display:flex;flex-wrap:wrap;gap:12px}
@@ -355,7 +356,7 @@ const TEXTO={hasta:'¡HASTA CUÁNDO!',shita:'¡POR LA SHITA!',pasando:'¿QUÉ TA
 function vozJefe(cual,pausa=0){if(!B.D.vz||T-jefeUlt<pausa||jefeHabla())return 0;const v=B.D.vz[cual],k=Array.isArray(v)?v[(v.indexOf(ultimaJefe)+1)%v.length]:v,b=vozBuf[k],d=b?b.duration:1.6;jefeUlt=T;ultimaJefe=k;decir(TEXTO[k],'b',d+.2);if(b){const s=ac.createBufferSource();s.buffer=b;s.connect(maestro);s.start();jefeOn=s;jefeHasta=ac.currentTime+d}return d}
 function callar(){if(jefeHabla())try{jefeOn.stop()}catch{}jefeHasta=0;jefeUlt=-9;if(vozSuena())try{vozOn.stop()}catch{}vozHasta=0;vozPri=0}
 const vozSuena=()=>ac&&ac.currentTime<vozHasta;
-function voz(op,pri){if(!ac)return false;const k=op[Math.random()*op.length|0],b=vozBuf[k];if(!b)return false;if(ac.currentTime<vozHasta){if(pri<=vozPri)return false;try{vozOn.stop()}catch{}}const s=ac.createBufferSource(),q=ac.createGain();s.buffer=b;q.gain.value=1;ultimaVoz=k;if(!oido){oido=ac.createAnalyser();oido.fftSize=512}s.connect(q);q.connect(maestro);q.connect(oido);s.start();vozOn=s;vozPri=pri;vozHasta=ac.currentTime+b.duration*.9;return true}
+function voz(op,pri){if(!ac)return false;const k=op[Math.random()*op.length|0],b=vozBuf[k];if(!b)return false;if(ac.currentTime<vozHasta){if(pri<=vozPri)return false;try{vozOn.stop()}catch{}}const s=ac.createBufferSource(),q=ac.createGain();s.buffer=b;q.gain.value=1;ultimaVoz=k;if(!oido){oido=ac.createAnalyser();oido.fftSize=512}s.connect(q);q.connect(maestro);q.connect(oido);s.start();vozOn=s;vozPri=pri;vozHasta=ac.currentTime+b.duration*(k==='cancion'?1:.9);return true}
 // melodías: grados de escala por corchea, "." es silencio
 const TEMAS=[{p:.17,r:262,e:[0,2,4,5,7,9,11],m:'4.4 5.4 2.. 0.2 4.4 6.5 4.. ... 5.5 4.3 2.. 1.3 2.1 0.2 0.. ...',b:'0..4.. 0..4.. 4..1.. 0..4..',k:3},
  {p:.16,r:220,e:[0,2,4,5,7,9,10],m:'0.2. 4..5 4.2. 0... 3.4. 6..4 3.1. 2...',b:'0.4.0.4. 3.6.4.1.',k:4},
@@ -461,7 +462,9 @@ function jefe(dt,N){const D=B.D,rab=B.hp<=D.hp/2,a=N.fin+70,b=N.fin+ARENA-70;B.t
   // Papote tiene las piernas arqueadas: Patata puede pasar por debajo
   const alto=nv===2?92:0;if(choca(J.x,J.y,50,64,B.x,B.y-alto,D.w,D.h-alto-14)&&B.est!=='entra')dano(1,B.x)}
 function ganar(){if(nv<2){guardado=max(guardado,nv+1);try{localStorage.setItem('patata-etapa',guardado)}catch{}modo='gano';const n=nv+1;panel(`${B.D.n} ya es tu amigo`,`Sigue la etapa ${n+1}: ${MUNDOS[n].n}. Al final espera ${JEFES[n].n}.`,[[`A la etapa ${n+1}`,()=>empezar(n)]])}
-  else{modo='final';document.body.style.setProperty('--suelo',MUNDOS[0].tierra[0]);tFin=0;musica=null;paso=0;parts=[];letras=[];callar();cantando=voz([vozBuf.cancion?'cancion':'canta'],5);panel('¡Ganaste, Patata!','Hay queque para todos. Gracias por cada aventura, Wanderlito lindo.',[['Jugar de nuevo',()=>empezar(0)],['Volver al inicio',titulo]])}}
+  else{modo='final';document.body.style.setProperty('--suelo',MUNDOS[0].tierra[0]);tFin=0;musica=null;paso=0;parts=[];letras=[];callar();cantando=voz([vozBuf.cancion?'cancion':'canta'],5);panel('¡Ganaste, Patata!','Hay queque para todos. Gracias por cada aventura, Wanderlito lindo.',[['Jugar de nuevo',()=>empezar(0)],['Volver al inicio',titulo]]);bloquear(cantando)}}
+// en el final, los botones esperan a que Wanderlito termine de cantar
+function bloquear(v){for(const b of $('botones').children)b.disabled=v;if(!v)$('botones').firstChild?.focus({preventScroll:true})}
 
 /* ---------- pintar ---------- */
 function corazon(x,y,r,c){en(x,y,0,r/10,r/10,()=>pa('M0,9 C-16,-3 -9,-13 0,-5 C9,-13 16,-3 0,9 Z',c,INK,2))}
@@ -518,7 +521,7 @@ const banderinesFinal=()=>banderines(-290,290,-300,['#d3202e','#fff','#1c4fa0'])
 function medir(){const w=root.clientWidth,h=root.clientHeight,alto=w/h<1.15;root.classList.toggle('alto',alto);const res=$('panel').hidden?(root.classList.contains('tactil')?110:90):(root.classList.contains('tactil')||root.classList.contains('sinteclas')?260:330);W=cl(w/(alto?max(200,h-res):h)*540,620,1240);const e=w/W;let ch=h;if(alto){ch=cl(h-res,min(h,540*e),760*e)}
   VH=max(540,ch/e);const d=min(devicePixelRatio||1,2);cv.style.height=ch+'px';const a=Math.round(w*d),b=Math.round(ch*d);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}if(abs(S-e*d)>.01){S=e*d;for(const k in lienzos)delete lienzos[k]}}
 let ult=0,acu=0;
-function avanza(dt){if(sacude>0)sacude-=dt;if(modo==='juego')paso1(dt);else{T+=dt;if(modo==='final'){tFin+=dt;if(cantando&&!vozSuena())cantando=false;if(!cantando&&musica==null&&tFin>1)musica=0}}for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.c!=='cor'&&!p.pl)p.vy+=500*dt}parts=parts.filter(p=>p.t<p.d);for(const l of letras)l.t+=dt;letras=letras.filter(l=>l.t<l.d)}
+function avanza(dt){if(sacude>0)sacude-=dt;if(modo==='juego')paso1(dt);else{T+=dt;if(modo==='final'){tFin+=dt;if(cantando&&(!vozSuena()||tFin>vozBuf[ultimaVoz].duration+3)){cantando=false;bloquear(false)}if(!cantando&&musica==null&&tFin>1)musica=0}}for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.c!=='cor'&&!p.pl)p.vy+=500*dt}parts=parts.filter(p=>p.t<p.d);for(const l of letras)l.t+=dt;letras=letras.filter(l=>l.t<l.d)}
 function pinta(){g=X;X.setTransform(S,0,0,S,0,0);X.translate(0,VH-540);if(modo==='titulo')portada();else if(modo==='final')final();else escena();const c=$('k-chao'),no=!J||J.huevos<3;c.classList.toggle('vacio',no)}
 function cuadro(t){requestAnimationFrame(cuadro);const dt=min(.05,(t-ult)/1000||0);ult=t;if(!pausa){acu+=dt;while(acu>=1/60){avanza(1/60);acu-=1/60}}tocar();pinta()}
 // controles
